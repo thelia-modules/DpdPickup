@@ -48,4 +48,8 @@ return array(
     'Sorry, an error occurred: %err' => 'Désolé, une erreur s\'est produite : %err',
     'Tax Rule' => 'Règles de taxes',
     'The EXAPRINT configuration is missing. Please correct it.' => 'La configuration du fichier EXAPRINT est manquante. Veuillez la corriger.',
+    'The settings have been saved.' => 'Les réglages ont été enregistrés.',
+    'The price slice has been saved.' => 'La tranche de prix a été enregistrée.',
+    'The price slice has been deleted.' => 'La tranche de prix a été supprimée.',
+    'Invalid price slice: the weight must be greater than 0 and the price must be a positive number.' => 'Tranche de prix invalide : le poids doit être supérieur à 0 et le prix doit être un nombre positif.',
 );

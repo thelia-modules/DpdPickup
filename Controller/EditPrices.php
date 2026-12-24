@@ -23,6 +23,7 @@
 
 namespace DpdPickup\Controller;
 
+use DpdPickup\DpdPickup;
 use DpdPickup\Event\DpdPickupEvents;
 use DpdPickup\Event\DpdPickupPriceEvent;
 use DpdPickup\Model\DpdpickupPrice;
@@ -33,6 +34,9 @@ use Thelia\Model\AreaQuery;
 use Thelia\Controller\Admin\BaseAdminController;
 use Thelia\Core\Security\Resource\AdminResources;
 use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Translation\Translator;
+use Thelia\Tools\TokenProvider;
+use Thelia\Tools\URL;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
@@ -42,61 +46,56 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 class EditPrices extends BaseAdminController
 {
-    /**
-     * @Route("", name="_save", methods="POST")
-     */
-    #[Route('/admin/module/dpdpickup/prices', name: 'dpdpickup_prices')]
-    public function editprices(RequestStack $requestStack, EventDispatcherInterface $eventDispatcher)
+    #[Route('/admin/module/dpdpickup/prices', name: 'dpdpickup_prices', methods: ['POST'])]
+    public function editprices(RequestStack $requestStack, EventDispatcherInterface $eventDispatcher, TokenProvider $tokenProvider)
     {
         if (null !== $response = $this->checkAuth(array(AdminResources::MODULE), array('DpdPickup'), AccessManager::UPDATE)) {
             return $response;
         }
-        // Get data & treat
-        $post = $requestStack->getCurrentRequest();
-        $operation = $post->get('operation');
-        $area = $post->get('area');
-        $weight = $post->get('weight');
-        $price = $post->get('price');
-        if (preg_match("#^add|delete$#", $operation) &&
-            preg_match("#^\d+$#", $area) &&
-            preg_match("#^\d+\.?\d*$#", $weight)
+
+        $request = $requestStack->getCurrentRequest();
+        $post = $request->request;
+        $tokenProvider->checkToken((string) $post->get('_token', $request->query->get('_token')));
+
+        $operation = (string) $post->get('operation');
+        $area = (string) $post->get('area');
+        $weight = str_replace(',', '.', (string) $post->get('weight'));
+        $price = str_replace(',', '.', (string) $post->get('price'));
+
+        $isDeletion = 'delete' === $operation;
+
+        if (!\in_array($operation, ['add', 'delete'], true)
+            || !preg_match('#^\d+$#', $area)
+            || !is_numeric($weight) || (float) $weight <= 0
+            || (!$isDeletion && (!is_numeric($price) || (float) $price < 0))
+            || null === AreaQuery::create()->findPk((int) $area)
         ) {
-            // check if area exists in db
-            $exists = AreaQuery::create()
-                ->findPK($area);
-            if ($exists !== null) {
+            $this->addFlash('error', Translator::getInstance()->trans('Invalid price slice: the weight must be greater than 0 and the price must be a positive number.', [], DpdPickup::DOMAIN));
 
-                if ((float) $weight <= 0) {
-                    throw new \Exception("Weight must be superior to 0");
-                }
-
-                if (null === $dpdPickupPrice = DpdpickupPriceQuery::create()->filterByAreaId($area)->filterByWeightMax($weight)->findOne()) {
-                    $dpdPickupPrice = new DpdpickupPrice();
-                    $dpdPickupPrice
-                        ->setAreaId($area)
-                        ->setWeightMax($weight)
-                    ;
-                }
-                $dpdPickupPrice->setPrice($price);
-                $dpdPickupPriceEvent = new DpdPickupPriceEvent($dpdPickupPrice);
-
-                if ($operation === 'delete') {
-                    $eventDispatcher->dispatch($dpdPickupPriceEvent, DpdPickupEvents::DPDPICKUP_PRICE_DELETE);
-                } else {
-                    $eventDispatcher->dispatch($dpdPickupPriceEvent, DpdPickupEvents::DPDPICKUP_PRICE_UPDATE);
-                }
-            } else {
-                throw new \Exception("Area not found");
-            }
-        } else {
-            throw new \ErrorException("Arguments are missing or invalid");
+            return $this->generateRedirect(URL::getInstance()->absoluteUrl('/admin/module/DpdPickup', ['current_tab' => 'prices_slices_tab']));
         }
 
-        return $this->generateRedirectFromRoute("admin.module.configure", array(),
-            array( 'module_code'=>"DpdPickup",
-                'current_tab'=>"price_slices_tab",
-                '_controller' => 'Thelia\\Controller\\Admin\\ModuleController::configureAction'
-            )
-        );
+        $dpdPickupPrice = null;
+
+        foreach (DpdpickupPriceQuery::create()->filterByAreaId((int) $area)->find() as $slice) {
+            if ((string) $slice->getWeightMax() === (string) (float) $weight) {
+                $dpdPickupPrice = $slice;
+                break;
+            }
+        }
+
+        if ($isDeletion) {
+            if (null !== $dpdPickupPrice) {
+                $eventDispatcher->dispatch(new DpdPickupPriceEvent($dpdPickupPrice), DpdPickupEvents::DPDPICKUP_PRICE_DELETE);
+                $this->addFlash('success', Translator::getInstance()->trans('The price slice has been deleted.', [], DpdPickup::DOMAIN));
+            }
+        } else {
+            $dpdPickupPrice ??= (new DpdpickupPrice())->setAreaId((int) $area)->setWeightMax((float) $weight);
+            $dpdPickupPrice->setPrice($price);
+            $eventDispatcher->dispatch(new DpdPickupPriceEvent($dpdPickupPrice), DpdPickupEvents::DPDPICKUP_PRICE_UPDATE);
+            $this->addFlash('success', Translator::getInstance()->trans('The price slice has been saved.', [], DpdPickup::DOMAIN));
+        }
+
+        return $this->generateRedirect(URL::getInstance()->absoluteUrl('/admin/module/DpdPickup', ['current_tab' => 'prices_slices_tab']));
     }
 }
