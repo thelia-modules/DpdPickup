@@ -31,6 +31,7 @@ use Thelia\Core\Translation\Translator;
 use Thelia\Core\Security\Resource\AdminResources;
 use Thelia\Core\Security\AccessManager;
 use Thelia\Model\Exception\InvalidArgumentException;
+use Thelia\Tools\URL;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
@@ -40,10 +41,7 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 class ExportExaprint extends BaseAdminController
 {
-    /**
-     * @Route("", name="_export", methods="POST")
-     */
-    #[Route('/admin/module/dpdpickup/export', name: 'dpdpickup_export')]
+    #[Route('/admin/module/dpdpickup/export', name: 'dpdpickup_export', methods: ['POST'])]
     public function export()
     {
         if (null !== $response = $this->checkAuth(
@@ -88,15 +86,9 @@ class ExportExaprint extends BaseAdminController
             DpdPickup::setConfigValue(DpdPickup::KEY_EXPEDITOR_DPDCODE, $vform->get('exp_dpdcode')->getData());
 
 
-            return $this->generateRedirectFromRoute(
-                "admin.module.configure",
-                [],
-                [
-                    'module_code' => "DpdPickup",
-                    'current_tab' => "configure_export_exaprint",
-                    '_controller' => 'Thelia\\Controller\\Admin\\ModuleController::configureAction'
-                ]
-            );
+            $this->addFlash('success', Translator::getInstance()->trans('The settings have been saved.', [], DpdPickup::DOMAIN));
+
+            return $this->generateRedirect(URL::getInstance()->absoluteUrl('/admin/module/DpdPickup', ['current_tab' => 'configure_export_exaprint']));
         } catch (\Exception $e) {
             $error_message = $e->getMessage();
         }
@@ -107,13 +99,7 @@ class ExportExaprint extends BaseAdminController
             $form
         );
 
-        return $this->render(
-            'module-configure',
-            [
-                'module_code' => DpdPickup::getModuleCode(),
-                'current_tab' => "configure_export_exaprint"
-            ]
-        );
+        return $this->generateRedirect(URL::getInstance()->absoluteUrl('/admin/module/DpdPickup', ['current_tab' => 'configure_export_exaprint']));
     }
 
     public function isCorrectReturnType($returnType)

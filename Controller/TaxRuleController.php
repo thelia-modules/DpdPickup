@@ -15,10 +15,10 @@ use Thelia\Tools\URL;
 #[Route('/admin/module/DpdPickup/tax_rule', name: 'dpd_pickup_tax_rule_')]
 class TaxRuleController extends BaseAdminController
 {
-    #[Route('/save', name: 'save')]
+    #[Route('/save', name: 'save', methods: ['POST'])]
     public function saveTaxRule()
     {
-        if (null !== $response = $this->checkAuth(AdminResources::MODULE, DpdPickup::DOMAIN, AccessManager::UPDATE)) {
+        if (null !== $response = $this->checkAuth(AdminResources::MODULE, DpdPickup::getModuleCode(), AccessManager::UPDATE)) {
             return $response;
         }
 
@@ -49,6 +49,8 @@ class TaxRuleController extends BaseAdminController
                 $taxRuleForm,
                 $ex
             );
+        } else {
+            $this->addFlash('success', Translator::getInstance()->trans('The settings have been saved.', [], DpdPickup::DOMAIN));
         }
 
         return $this->generateRedirect(URL::getInstance()->absoluteUrl($url, [ 'current_tab' => 'tax_rule']));

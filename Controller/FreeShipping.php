@@ -25,11 +25,10 @@ namespace DpdPickup\Controller;
 
 use DpdPickup\DpdPickup;
 use DpdPickup\Model\IcirelaisFreeshipping;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Thelia\Controller\Admin\BaseAdminController;
-use Symfony\Component\HttpFoundation\Response;
 use Thelia\Core\Security\Resource\AdminResources;
 use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Translation\Translator;
 use Thelia\Tools\URL;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -37,10 +36,7 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 class FreeShipping extends BaseAdminController
 {
-    /**
-     * @Route("/freeshipping", name="_freeshipping", methods="POST")
-     */
-    #[Route('/admin/module/dpdpickup', name: 'dpdpickup')]
+    #[Route('/admin/module/dpdpickup/freeshipping', name: 'dpdpickup_freeshipping', methods: ['POST'])]
     public function set()
     {
         if (null !== $response = $this->checkAuth(array(AdminResources::MODULE), array('DpdPickup'), AccessManager::UPDATE)) {
@@ -48,7 +44,6 @@ class FreeShipping extends BaseAdminController
         }
 
         $form = $this->createForm(\DpdPickup\Form\FreeShipping::getName());
-        $response=null;
 
         try {
             $vform = $this->validateForm($form);
@@ -56,19 +51,21 @@ class FreeShipping extends BaseAdminController
 
             $save = new IcirelaisFreeshipping();
             $save->setActive(!empty($data))->save();
-            $response = new Response('');
+            $this->addFlash('success', Translator::getInstance()->trans('The settings have been saved.', [], DpdPickup::DOMAIN));
         } catch (\Exception $e) {
-            $response = new JsonResponse(array("error"=>$e->getMessage()), 500);
+            $this->setupFormErrorContext('free shipping', $e->getMessage(), $form);
         }
 
-        return $response;
+        return $this->generateRedirect(URL::getInstance()->absoluteUrl('/admin/module/DpdPickup', ['current_tab' => 'prices_slices_tab']));
     }
 
-    /**
-     */
-    #[Route('/freeshipping_amount', name: '_freeshipping_amount', methods: ['POST'])]
+    #[Route('/admin/module/dpdpickup/freeshipping_amount', name: 'dpdpickup_freeshipping_amount', methods: ['POST'])]
     public function amountAction()
     {
+        if (null !== $response = $this->checkAuth(array(AdminResources::MODULE), array('DpdPickup'), AccessManager::UPDATE)) {
+            return $response;
+        }
+
         $form = $this->createForm(\DpdPickup\Form\FreeShippingAmount::getName());
 
         try {
@@ -76,22 +73,11 @@ class FreeShipping extends BaseAdminController
             $data = $vform->get('amount')->getData();
 
             DpdPickup::setFreeShippingAmount($data);
+            $this->addFlash('success', Translator::getInstance()->trans('The settings have been saved.', [], DpdPickup::DOMAIN));
         } catch (\Exception $e) {
-            $form->setErrorMessage($e->getMessage());
-
-            $this->getParserContext()->addForm($form);
-
-            return $this->render(
-                'module-configure',
-                [
-                    'module_code' => DpdPickup::getModuleCode(),
-                    'current_tab' => "prices_slices_tab"
-                ]
-            );
+            $this->setupFormErrorContext('free shipping amount', $e->getMessage(), $form);
         }
 
-        return $this->generateRedirect(
-            URL::getInstance()->absoluteUrl('/admin/module/DpdPickup', ['current_tab' => 'prices_slices_tab'])
-        );
+        return $this->generateRedirect(URL::getInstance()->absoluteUrl('/admin/module/DpdPickup', ['current_tab' => 'prices_slices_tab']));
     }
 }

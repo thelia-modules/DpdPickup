@@ -1,0 +1,48 @@
+<script>
+    (function () {
+        var root = document.querySelector('[data-testid="dpdpickup-configuration"]');
+
+        if (!root) {
+            return;
+        }
+
+        root.querySelectorAll('[data-dpdpickup-select]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                var mode = button.getAttribute('data-dpdpickup-select');
+
+                root.querySelectorAll('[data-dpdpickup-export]').forEach(function (box) {
+                    box.checked = mode === 'reverse' ? !box.checked : mode === 'all';
+                });
+            });
+        });
+
+        root.querySelectorAll('[data-dpdpickup-reveal]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                var input = document.getElementById(button.getAttribute('data-dpdpickup-reveal'));
+                input.type = input.type === 'password' ? 'text' : 'password';
+            });
+        });
+
+        root.querySelectorAll('[data-dpdpickup-autosubmit]').forEach(function (input) {
+            input.addEventListener('change', function () {
+                input.form.requestSubmit();
+            });
+        });
+
+        var returnType = root.querySelector('[data-dpdpickup-return-type]');
+        var toggleReturnFields = function () {
+            root.querySelectorAll('[data-dpdpickup-return]').forEach(function (field) {
+                field.disabled = returnType.value === '0';
+            });
+        };
+
+        returnType.addEventListener('change', toggleReturnFields);
+        toggleReturnFields();
+
+        root.querySelector('[data-dpdpickup-copy-sender]').addEventListener('click', function () {
+            root.querySelectorAll('[data-dpdpickup-copy-from]').forEach(function (field) {
+                field.value = document.getElementById(field.getAttribute('data-dpdpickup-copy-from')).value;
+            });
+        });
+    })();
+</script>

@@ -9,6 +9,8 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Thelia\Controller\Admin\BaseAdminController;
 use Thelia\Core\Event\Order\OrderEvent;
 use Thelia\Core\Event\TheliaEvents;
+use Thelia\Core\Security\AccessManager;
+use Thelia\Core\Security\Resource\AdminResources;
 use Thelia\Core\Translation\Translator;
 use Thelia\Form\Exception\FormValidationException;
 use Thelia\Model\Map\OrderTableMap;
@@ -25,11 +27,14 @@ class ImportController extends BaseAdminController
 {
     /**
      * This function supposes that delivery ref is always in the 17th column
-     * @Route("", name="_import", methods="POST")
      */
-    #[Route('/admin/module/dpdpickup/import', name: 'dpdpickup_import')]
+    #[Route('/admin/module/dpdpickup/import', name: 'dpdpickup_import', methods: ['POST'])]
     public function importFile(EventDispatcherInterface $eventDispatcher)
     {
+        if (null !== $response = $this->checkAuth([AdminResources::MODULE], ['DpdPickup'], AccessManager::UPDATE)) {
+            return $response;
+        }
+
         $i = 0;
 
         $con = Propel::getWriteConnection(OrderTableMap::DATABASE_NAME);
@@ -76,8 +81,8 @@ class ImportController extends BaseAdminController
             $con->commit();
 
             // Get number of affected rows to display
-            $this->getSession()->getFlashBag()->add(
-                'update-orders-result',
+            $this->addFlash(
+                'success',
                 Translator::getInstance()->trans(
                     'Operation successful. %i orders affected.',
                     ['%i' => $i],
@@ -86,23 +91,17 @@ class ImportController extends BaseAdminController
             );
 
             // Redirect
-            return $this->generateRedirect(URL::getInstance()->absoluteUrl($form->getSuccessUrl(), ['current_tab' => 'import_exaprint']));
-        } catch (FormValidationException $e) {
+            return $this->generateRedirect(URL::getInstance()->absoluteUrl('/admin/module/DpdPickup', ['current_tab' => 'import_exaprint']));
+        } catch (\Exception $e) {
             $con->rollback();
 
             $this->setupFormErrorContext(
-                null,
+                'import',
                 $e->getMessage(),
                 $form
             );
 
-            return $this->render(
-                'module-configure',
-                [
-                    'module_code' => DpdPickup::getModuleCode(),
-                    'current_tab' => 'import_exaprint'
-                ]
-            );
+            return $this->generateRedirect(URL::getInstance()->absoluteUrl('/admin/module/DpdPickup', ['current_tab' => 'import_exaprint']));
         }
     }
 

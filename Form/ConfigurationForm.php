@@ -72,5 +72,11 @@ class ConfigurationForm extends BaseForm
 
         $this->formBuilder->get('exclude_zip_code')
             ->addModelTransformer(new ZipCodeListTransformer());
+
+        foreach ((array) $this->formBuilder->getData() as $name => $value) {
+            if ($this->formBuilder->has($name)) {
+                $this->formBuilder->get($name)->setData($value);
+            }
+        }
     }
 }
