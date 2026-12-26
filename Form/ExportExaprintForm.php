@@ -231,5 +231,11 @@ class ExportExaprintForm extends BaseForm
                     )
                 )
             );
+
+        foreach ((array) $this->formBuilder->getData() as $name => $value) {
+            if ($this->formBuilder->has($name)) {
+                $this->formBuilder->get($name)->setData($value);
+            }
+        }
     }
 }

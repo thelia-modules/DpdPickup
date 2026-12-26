@@ -1,0 +1,287 @@
+{% set domain = 'dpdpickup.bo.default-twig' %}
+{% set tabs = {
+    export_exaprint: 'Export EXAPRINT file',
+    import_exaprint: 'Import EXAPRINT file',
+    configure_export_exaprint: 'Configure EXAPRINT file',
+    prices_slices_tab: 'Price slices',
+    configuration_tab: 'Configuration',
+    tax_rule: 'Tax Rule',
+} %}
+
+<div class="card" data-testid="dpdpickup-configuration">
+    <div class="card-body">
+        <ul class="nav nav-tabs mb-3" role="tablist">
+            {% for id, label in tabs %}
+                <li class="nav-item" role="presentation">
+                    <button type="button" class="nav-link{% if current_tab == id %} active{% endif %}" data-bs-toggle="tab" data-bs-target="#{{ id }}" role="tab" data-testid="dpdpickup-tab-{{ id }}">{{ label|trans({}, domain) }}</button>
+                </li>
+            {% endfor %}
+        </ul>
+
+        <div class="tab-content">
+            <div id="export_exaprint" class="tab-pane fade{% if current_tab == 'export_exaprint' %} show active{% endif %}" role="tabpanel">
+                {% if orders is empty %}
+                    <div class="alert alert-warning">{{ 'There are currently no pending order to ship by DpdPickup.'|trans({}, domain) }}</div>
+                {% else %}
+                    {% set form = getForm('dpdpickup_selection') %}
+                    {% if form.vars.errors|length > 0 %}<div class="alert alert-danger">{{ form_errors(form) }}</div>{% endif %}
+                    {% set name = form.vars.full_name %}
+                    <form method="post" action="{{ path('dpdpickup_exportgo') }}" data-testid="dpdpickup-export-form">
+                        {{ form_widget(form._token) }}
+                        <fieldset class="mb-3">
+                            <legend class="h6">{{ 'Change orders status after export'|trans({}, domain) }}</legend>
+                            {% for choice in form.new_status_id %}
+                                <div class="form-check">
+                                    <input type="radio" class="form-check-input" id="{{ choice.vars.id }}" name="{{ choice.vars.full_name }}" value="{{ choice.vars.value }}"{% if choice.vars.checked %} checked{% endif %}>
+                                    <label class="form-check-label" for="{{ choice.vars.id }}">{{ choice.vars.label }}</label>
+                                </div>
+                            {% endfor %}
+                            <div class="form-text">{{ 'If you choose this option, the exported orders would not be available on this page anymore'|trans({}, domain) }}</div>
+                        </fieldset>
+
+                        <div class="table-responsive">
+                            <table class="table table-sm table-striped align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>{{ 'REF'|trans({}, domain) }}</th>
+                                        <th>{{ 'Customer'|trans({}, domain) }}</th>
+                                        <th>{{ 'Date'|trans({}, domain) }}</th>
+                                        <th class="text-end">{{ 'Total taxed amount'|trans({}, domain) }}</th>
+                                        <th class="text-center">{{ 'Number of packages'|trans({}, domain) }}</th>
+                                        <th class="text-center">{{ 'Packages weight'|trans({}, domain) }}</th>
+                                        <th class="text-center">{{ 'Package warranty'|trans({}, domain) }}</th>
+                                        <th class="text-center">{{ 'Export'|trans({}, domain) }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for order in orders %}
+                                        <tr>
+                                            <td><a href="{{ path('admin.order.update.view', { order_id: order.id }) }}">{{ order.ref }}</a></td>
+                                            <td>{% if order.customer_id %}<a href="{{ path('admin.customer.update.view', { customer_id: order.customer_id }) }}">{{ order.customer_name }}</a>{% endif %}</td>
+                                            <td>{{ order.created_at ? order.created_at|date('Y-m-d H:i') : '' }}</td>
+                                            <td class="text-end">{{ order.total|number_format(2, '.', ' ') }} {{ order.currency_symbol }}</td>
+                                            <td><input type="number" min="1" step="1" class="form-control form-control-sm text-center" name="{{ name }}[pkgNumber][{{ loop.index }}]" value="1"></td>
+                                            <td><input type="number" min="0" step="any" class="form-control form-control-sm text-center" name="{{ name }}[pkgWeight][{{ loop.index }}]" value="0"></td>
+                                            <td class="text-center"><input type="checkbox" class="form-check-input" name="{{ name }}[assur][{{ loop.index }}]" value="1"></td>
+                                            <td class="text-center">
+                                                <input type="checkbox" class="form-check-input" name="{{ name }}[order_ref_check][{{ loop.index }}]" value="1" data-dpdpickup-export>
+                                                <input type="hidden" name="{{ name }}[order_ref][{{ loop.index }}]" value="{{ order.ref|replace({'.': '-'}) }}">
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <button type="submit" class="btn btn-primary">{{ 'Export'|trans({}, domain) }}</button>
+                            <div class="btn-group btn-group-sm">
+                                <button type="button" class="btn btn-outline-secondary" data-dpdpickup-select="all">{{ 'Check all'|trans({}, domain) }}</button>
+                                <button type="button" class="btn btn-outline-secondary" data-dpdpickup-select="none">{{ 'Uncheck all'|trans({}, domain) }}</button>
+                                <button type="button" class="btn btn-outline-secondary" data-dpdpickup-select="reverse">{{ 'Reverse selection'|trans({}, domain) }}</button>
+                            </div>
+                        </div>
+                    </form>
+                {% endif %}
+            </div>
+
+            <div id="import_exaprint" class="tab-pane fade{% if current_tab == 'import_exaprint' %} show active{% endif %}" role="tabpanel">
+                {% set form = getForm('dpdpickup_import') %}
+                {% if form.vars.errors|length > 0 %}<div class="alert alert-danger">{{ form_errors(form) }}</div>{% endif %}
+                <form method="post" action="{{ path('dpdpickup_import') }}" enctype="multipart/form-data" data-testid="dpdpickup-import-form">
+                    {{ form_widget(form._token) }}
+                    <div class="mb-3">
+                        <label class="form-label" for="{{ form.import_file.vars.id }}">{{ form.import_file.vars.label }}</label>
+                        <input type="file" class="form-control" id="{{ form.import_file.vars.id }}" name="{{ form.import_file.vars.full_name }}" accept=".csv,.txt" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">{{ 'Upload'|trans({}, domain) }}</button>
+                </form>
+            </div>
+
+            <div id="configure_export_exaprint" class="tab-pane fade{% if current_tab == 'configure_export_exaprint' %} show active{% endif %}" role="tabpanel">
+                {% set form = getForm('dpdpickup_export') %}
+                {% if form.vars.errors|length > 0 %}<div class="alert alert-danger">{{ form_errors(form) }}</div>{% endif %}
+                <form method="post" action="{{ path('dpdpickup_export') }}" data-testid="dpdpickup-exaprint-form">
+                    {{ form_widget(form._token) }}
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h3 class="h6">{{ 'Delivery'|trans({}, domain) }}</h3>
+                            {{ _self.input(form.exp_name, 'text', { required: true }) }}
+                            {{ _self.input(form.exp_addr, 'text', { required: true }) }}
+                            {{ _self.input(form.exp_addr2, 'text') }}
+                            {{ _self.input(form.exp_zipcode, 'text', { required: true, pattern: '((2[A-B])|(\\d{2}))\\d{3}' }) }}
+                            {{ _self.input(form.exp_city, 'text', { required: true }) }}
+                            {{ _self.input(form.exp_tel, 'text', { required: true, pattern: '0([1-5]|[8-9]){1}\\d{8}' }) }}
+                            {{ _self.input(form.exp_mobile, 'text', { required: true, pattern: '0[6-7]{1}\\d{8}' }) }}
+                            {{ _self.input(form.exp_mail, 'email', { required: true }) }}
+                            <div class="mb-3">
+                                <label class="form-label" for="{{ form.exp_dpdcode.vars.id }}">{{ form.exp_dpdcode.vars.label }}</label>
+                                <div class="input-group">
+                                    <input type="password" class="form-control" id="{{ form.exp_dpdcode.vars.id }}" name="{{ form.exp_dpdcode.vars.full_name }}" value="{{ form.exp_dpdcode.vars.value }}" required>
+                                    <button type="button" class="btn btn-outline-secondary" data-dpdpickup-reveal="{{ form.exp_dpdcode.vars.id }}"><i class="bi bi-eye" aria-hidden="true"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <h3 class="h6">{{ 'Return'|trans({}, domain) }}</h3>
+                            <div class="mb-3">
+                                <label class="form-label" for="{{ form.return_type.vars.id }}">{{ form.return_type.vars.label }}</label>
+                                <select class="form-select" id="{{ form.return_type.vars.id }}" name="{{ form.return_type.vars.full_name }}" data-dpdpickup-return-type>
+                                    {% for value, label in { 0: 'No return', 3: 'Return on demand', 4: 'Prepared return' } %}
+                                        <option value="{{ value }}"{% if form.return_type.vars.value == value %} selected{% endif %}>{{ label|trans({}, domain) }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <button type="button" class="btn btn-outline-secondary mb-3" data-dpdpickup-copy-sender data-dpdpickup-return>{{ 'Use the expeditor\'s address as return'|trans({}, domain) }}</button>
+                            {{ _self.input(form.return_name, 'text', {}, 'exp_name') }}
+                            {{ _self.input(form.return_addr, 'text', {}, 'exp_addr') }}
+                            {{ _self.input(form.return_addr2, 'text', {}, 'exp_addr2') }}
+                            {{ _self.input(form.return_zipcode, 'text', { pattern: '((2[A-B])|(\\d{2}))\\d{3}' }, 'exp_zipcode') }}
+                            {{ _self.input(form.return_city, 'text', {}, 'exp_city') }}
+                            {{ _self.input(form.return_tel, 'text', { pattern: '0([1-5]|[8-9]){1}\\d{8}' }, 'exp_tel') }}
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">{{ 'Save changes'|trans({}, domain) }}</button>
+                </form>
+            </div>
+
+            <div id="prices_slices_tab" class="tab-pane fade{% if current_tab == 'prices_slices_tab' %} show active{% endif %}" role="tabpanel">
+                <div class="alert alert-info">{{ 'Ici Relais Module allows you to send your products in France.'|trans({}, domain) }}</div>
+
+                <div class="row g-3 mb-4 align-items-end">
+                    <div class="col-md-5">
+                        {% set form = getForm('dpdpickup_freeshipping_form') %}
+                        {% if form.vars.errors|length > 0 %}<div class="alert alert-danger">{{ form_errors(form) }}</div>{% endif %}
+                        <form method="post" action="{{ path('dpdpickup_freeshipping') }}" class="d-flex align-items-center gap-3" data-testid="dpdpickup-freeshipping-form">
+                            {{ form_widget(form._token) }}
+                            <div class="form-check form-switch">
+                                <input type="checkbox" role="switch" class="form-check-input" id="{{ form.freeshipping.vars.id }}" name="{{ form.freeshipping.vars.full_name }}" value="1"{% if free_shipping %} checked{% endif %} data-dpdpickup-autosubmit>
+                                <label class="form-check-label" for="{{ form.freeshipping.vars.id }}">{{ form.freeshipping.vars.label }}</label>
+                            </div>
+                            <button type="submit" class="btn btn-sm btn-outline-primary">{{ 'Save'|trans({}, domain) }}</button>
+                        </form>
+                    </div>
+                    <div class="col-md-7">
+                        {% set form = getForm('dpdpickup_freeshipping_amount_form') %}
+                        {% if form.vars.errors|length > 0 %}<div class="alert alert-danger">{{ form_errors(form) }}</div>{% endif %}
+                        <form method="post" action="{{ path('dpdpickup_freeshipping_amount') }}" data-testid="dpdpickup-freeshipping-amount-form">
+                            {{ form_widget(form._token) }}
+                            <div class="input-group">
+                                <span class="input-group-text">{{ 'Or activate free shipping from (€) :'|trans({}, domain) }}</span>
+                                <input type="number" step="any" min="0" class="form-control" name="{{ form.amount.vars.full_name }}" value="{{ free_shipping_amount }}">
+                                <button type="submit" class="btn btn-outline-primary">{{ 'Save'|trans({}, domain) }}</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                {% if not free_shipping %}
+                    {% for area in areas %}
+                        <h3 class="h6">{{ 'Area : '|trans({}, domain) }}{{ area.name }}</h3>
+                        <table class="table table-sm table-striped align-middle" data-testid="dpdpickup-area-{{ area.id }}">
+                            <thead>
+                                <tr>
+                                    <th>{{ 'Weight up to ... (kg)'|trans({}, domain) }}</th>
+                                    <th>{{ 'Price (%sym)'|trans({ '%sym': currency_symbol }, domain) }}</th>
+                                    <th class="text-end">{{ 'Actions'|trans({}, domain) }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for slice in area.slices %}
+                                    <tr>
+                                        <td>{{ slice.weight }}</td>
+                                        <td>
+                                            <form method="post" action="{{ path('dpdpickup_prices') }}" class="input-group input-group-sm">
+                                                <input type="hidden" name="_token" value="{{ token }}">
+                                                <input type="hidden" name="operation" value="add">
+                                                <input type="hidden" name="area" value="{{ area.id }}">
+                                                <input type="hidden" name="weight" value="{{ slice.weight }}">
+                                                <input type="number" step="any" min="0" class="form-control" name="price" value="{{ slice.price }}" aria-label="{{ 'Edit this price slice'|trans({}, domain) }}" required>
+                                                <button type="submit" class="btn btn-outline-primary">{{ 'Edit'|trans({}, domain) }}</button>
+                                            </form>
+                                        </td>
+                                        <td class="text-end">
+                                            <form method="post" action="{{ path('dpdpickup_prices') }}" onsubmit="return confirm('{{ 'Do you really want to delete this slice ?'|trans({}, domain)|e('js') }}');">
+                                                <input type="hidden" name="_token" value="{{ token }}">
+                                                <input type="hidden" name="operation" value="delete">
+                                                <input type="hidden" name="area" value="{{ area.id }}">
+                                                <input type="hidden" name="weight" value="{{ slice.weight }}">
+                                                <button type="submit" class="btn btn-sm btn-danger" title="{{ 'Delete this price slice'|trans({}, domain) }}"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        <form method="post" action="{{ path('dpdpickup_prices') }}" class="row g-2 mb-4 align-items-end" data-testid="dpdpickup-slice-create-{{ area.id }}">
+                            <input type="hidden" name="_token" value="{{ token }}">
+                            <input type="hidden" name="operation" value="add">
+                            <input type="hidden" name="area" value="{{ area.id }}">
+                            <div class="col-md-4">
+                                <label class="form-label" for="weight_{{ area.id }}">{{ 'Weight up to ... (kg)'|trans({}, domain) }}</label>
+                                <input type="number" step="any" min="0" class="form-control form-control-sm" id="weight_{{ area.id }}" name="weight" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="price_{{ area.id }}">{{ 'Price (%sym)'|trans({ '%sym': currency_symbol }, domain) }}</label>
+                                <input type="number" step="any" min="0" class="form-control form-control-sm" id="price_{{ area.id }}" name="price" required>
+                            </div>
+                            <div class="col-md-4">
+                                <button type="submit" class="btn btn-sm btn-primary">{{ 'Create a price slice'|trans({}, domain) }}</button>
+                            </div>
+                        </form>
+                    {% else %}
+                        <div class="alert alert-warning">{{ 'No shipping zone is linked to this module yet.'|trans({}, domain) }}</div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+
+            <div id="configuration_tab" class="tab-pane fade{% if current_tab == 'configuration_tab' %} show active{% endif %}" role="tabpanel">
+                {% set form = getForm('dpdpickup_config_form') %}
+                {% if form.vars.errors|length > 0 %}<div class="alert alert-danger">{{ form_errors(form) }}</div>{% endif %}
+                <form method="post" action="{{ path('dpdpickup_config') }}" data-testid="dpdpickup-config-form">
+                    {{ form_widget(form._token) }}
+                    <fieldset class="mb-3">
+                        <legend class="h6">{{ form.default_status.vars.label }}</legend>
+                        {% for choice in form.default_status %}
+                            <div class="form-check">
+                                <input type="radio" class="form-check-input" id="{{ choice.vars.id }}" name="{{ choice.vars.full_name }}" value="{{ choice.vars.value }}"{% if choice.vars.checked %} checked{% endif %}>
+                                <label class="form-check-label" for="{{ choice.vars.id }}">{{ choice.vars.label }}</label>
+                            </div>
+                        {% endfor %}
+                    </fieldset>
+                    {{ _self.input(form.google_map_key, 'text') }}
+                    <div class="mb-3">
+                        <label class="form-label" for="{{ form.exclude_zip_code.vars.id }}">{{ form.exclude_zip_code.vars.label }}</label>
+                        <textarea class="form-control" rows="3" id="{{ form.exclude_zip_code.vars.id }}" name="{{ form.exclude_zip_code.vars.full_name }}">{{ form.exclude_zip_code.vars.value }}</textarea>
+                        <div class="form-text">{{ form.exclude_zip_code.vars.label_attr.help }}</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary" data-testid="dpdpickup-config-save">{{ 'Save changes'|trans({}, domain) }}</button>
+                </form>
+            </div>
+
+            <div id="tax_rule" class="tab-pane fade{% if current_tab == 'tax_rule' %} show active{% endif %}" role="tabpanel">
+                <h3 class="h6">{{ 'Dpd Pickup Tax Rule configuration'|trans({}, domain) }}</h3>
+                {% set form = getForm('dpdpickup_form_tax_rule_form') %}
+                {% if form.vars.errors|length > 0 %}<div class="alert alert-danger">{{ form_errors(form) }}</div>{% endif %}
+                <form method="post" action="{{ path('dpd_pickup_tax_rule_save') }}" data-testid="dpdpickup-tax-rule-form">
+                    {{ form_widget(form._token) }}
+                    <div class="mb-3">
+                        <label class="form-label" for="{{ form.tax_rule_id.vars.id }}">{{ form.tax_rule_id.vars.label }}</label>
+                        {{ form_widget(form.tax_rule_id, { attr: { class: 'form-select' } }) }}
+                    </div>
+                    <button type="submit" class="btn btn-primary">{{ 'Save'|trans({}, domain) }}</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% macro input(field, type, attributes = {}, sender = null) %}
+    <div class="mb-3">
+        <label class="form-label" for="{{ field.vars.id }}">{{ field.vars.label }}</label>
+        <input type="{{ type }}" class="form-control" id="{{ field.vars.id }}" name="{{ field.vars.full_name }}" value="{{ field.vars.value }}"
+            {% if attributes.required|default(false) %} required{% endif %}
+            {% if attributes.pattern is defined %} pattern="{{ attributes.pattern }}"{% endif %}
+            {% if sender %} data-dpdpickup-return data-dpdpickup-copy-from="{{ field.parent.vars.id }}_{{ sender }}"{% endif %}>
+    </div>
+{% endmacro %}

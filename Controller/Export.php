@@ -34,6 +34,7 @@ use Thelia\Core\Translation\Translator;
 use DpdPickup\Model\OrderAddressIcirelaisQuery;
 use Symfony\Component\HttpFoundation\Response;
 use Thelia\Log\Tlog;
+use Thelia\Tools\URL;
 use Thelia\Model\Order;
 use Thelia\Model\OrderAddressQuery;
 use Thelia\Model\OrderQuery;
@@ -53,7 +54,6 @@ class Export extends BaseAdminController
 {
     // L'arrivée de Maitre Guigit détrône les anciens maitres pour corriger le soucis de json qui se supprime à chaque composer install
     // Esclaves : Ex Maitre Roudeix @ Espeche
-    #[Route('/admin/module/dpdpickup/exportgo', name: 'dpdpickup_exportgo')]
     public static function harmonise($value, $type, $len)
     {
         switch ($type) {
@@ -92,9 +92,7 @@ class Export extends BaseAdminController
         return $value;
     }
 
-    /**
-     */
-    #[Route(', name=', name: '_export', methods: ['POST'])]
+    #[Route('/admin/module/dpdpickup/exportgo', name: 'dpdpickup_exportgo', methods: ['POST'])]
     public function exportfile(EventDispatcherInterface $eventDispatcher)
     {
         if (null !== $response = $this->checkAuth(
@@ -137,14 +135,13 @@ class Export extends BaseAdminController
         }
 
         if (!$valid) {
-            return new Response(
-                Translator::getInstance()->trans(
-                    "The EXAPRINT configuration is missing. Please correct it.",
-                    [],
-                    DpdPickup::DOMAIN
-                ),
-                500
-            );
+            $this->addFlash('error', Translator::getInstance()->trans(
+                "The EXAPRINT configuration is missing. Please correct it.",
+                [],
+                DpdPickup::DOMAIN
+            ));
+
+            return $this->generateRedirect(URL::getInstance()->absoluteUrl('/admin/module/DpdPickup', ['current_tab' => 'configure_export_exaprint']));
         }
 
         // Get configuration
@@ -187,14 +184,13 @@ class Export extends BaseAdminController
         } catch (\Exception $e) {
             Tlog::getInstance()->error("Form dpdpickup.selection sent with bad infos. ");
 
-            return new Response(
-                Translator::getInstance()->trans(
-                    "Got invalid data : %err",
-                    ['%err' => $e->getMessage()],
-                    DpdPickup::DOMAIN
-                ),
-                500
-            );
+            $this->addFlash('error', Translator::getInstance()->trans(
+                "Got invalid data : %err",
+                ['%err' => $e->getMessage()],
+                DpdPickup::DOMAIN
+            ));
+
+            return $this->generateRedirect(URL::getInstance()->absoluteUrl('/admin/module/DpdPickup', ['current_tab' => 'export_exaprint']));
         }
 
         // For each selected order

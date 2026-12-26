@@ -34,4 +34,8 @@ return array(
     'Set orders status as processing' => 'Set orders status as processing',
     'Set orders status as sent' => 'Set orders status as sent',
     'The file DpdPickup/Config/exportdat.json is not valid. Please correct it.' => 'The file DpdPickup/Config/exportdat.json is not valid. Please correct it.',
+    'The settings have been saved.' => 'The settings have been saved.',
+    'The price slice has been saved.' => 'The price slice has been saved.',
+    'The price slice has been deleted.' => 'The price slice has been deleted.',
+    'Invalid price slice: the weight must be greater than 0 and the price must be a positive number.' => 'Invalid price slice: the weight must be greater than 0 and the price must be a positive number.',
 );

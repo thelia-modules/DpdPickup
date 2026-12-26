@@ -20,10 +20,10 @@
         {if $smarty.get.current_tab eq "configure_export_exaprint"}
             {assign var="tab" value="2"}
         {/if}
-        {if $smarty.get.current_tab eq "price_slices_tab"}
+        {if $smarty.get.current_tab eq "prices_slices_tab"}
             {assign var="tab" value="3"}
         {/if}
-        {if $smarty.get.current_tab eq "config_tab"}
+        {if $smarty.get.current_tab eq "configuration_tab"}
             {assign var="tab" value="4"}
         {/if}
         {if $smarty.get.current_tab eq "tax_rule"}
@@ -242,7 +242,7 @@
 
                     <div id="import_exaprint" class="tab-pane {if $tab eq "1"}active{/if} form-container">
 
-                        {flash type='update-orders-result'}
+                        {flash type='success'}
                             <div class="alert alert-success">
                                 {$MESSAGE}
                             </div>
@@ -548,7 +548,7 @@
                                     dialog_title = {intl d='dpdpickup.ai' l="Create a price slice"}
                                     dialog_body  = {$smarty.capture.create_dialog nofilter}
 
-                                    form_action= {url path='/admin/module/dpdpickup/prices'}
+                                    form_action= {token_url path='/admin/module/dpdpickup/prices'}
 
                                     dialog_ok_label     = {intl d='dpdpickup.ai' l="Create"}
                                     dialog_cancel_label = {intl d='dpdpickup.ai' l="Cancel"}
@@ -593,7 +593,7 @@
                                             dialog_title = {intl d='dpdpickup.ai' l='Edit a price slice'}
                                             dialog_message = {$smarty.capture.edit_dialog nofilter}
 
-                                            form_action= {url path="/admin/module/dpdpickup/prices"}
+                                            form_action= {token_url path="/admin/module/dpdpickup/prices"}
                                             dialog_ok_label     = {intl d='dpdpickup.ai' l="Edit"}
                                             dialog_cancel_label = {intl d='dpdpickup.ai' l="Cancel"}
                                             form_enctype = null
@@ -616,7 +616,7 @@
                                             dialog_title = {intl d='dpdpickup.ai' l="Delete a price slice"}
                                             dialog_message  = {$smarty.capture.delete_dialog nofilter}
 
-                                            form_action= {url path="/admin/module/dpdpickup/prices"}
+                                            form_action= {token_url path="/admin/module/dpdpickup/prices"}
                                             dialog_ok_label     = {intl d='dpdpickup.ai' l="Delete"}
                                             dialog_cancel_label = {intl d='dpdpickup.ai' l="Cancel"}
                                             form_enctype = null

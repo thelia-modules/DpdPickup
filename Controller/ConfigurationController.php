@@ -9,6 +9,7 @@ use Thelia\Core\Security\AccessManager;
 use Thelia\Core\Security\Resource\AdminResources;
 use Thelia\Core\Translation\Translator;
 use Thelia\Form\Exception\FormValidationException;
+use Thelia\Tools\URL;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
@@ -23,10 +24,7 @@ use Symfony\Component\Routing\Attribute\Route;
 class ConfigurationController extends BaseAdminController
 {
 
-    /**
-     * @Route("", name="_save", methods="POST")
-     */
-    #[Route('/admin/module/dpdpickup/config', name: 'dpdpickup_config')]
+    #[Route('/admin/module/dpdpickup/config', name: 'dpdpickup_config', methods: ['POST'])]
     public function configureAction()
     {
         if (null !== $response = $this->checkAuth([AdminResources::MODULE], ['DpdPickup'], [AccessManager::CREATE, AccessManager::UPDATE])) {
@@ -62,16 +60,10 @@ class ConfigurationController extends BaseAdminController
                 $errorMessage,
                 $baseForm
             );
+        } else {
+            $this->addFlash('success', Translator::getInstance()->trans('The settings have been saved.', [], DpdPickup::DOMAIN));
         }
 
-        return $this->generateRedirectFromRoute(
-            "admin.module.configure",
-            [],
-            [
-                'module_code' => "DpdPickup",
-                'current_tab' => "config",
-                '_controller' => 'Thelia\\Controller\\Admin\\ModuleController::configureAction'
-            ]
-        );
+        return $this->generateRedirect(URL::getInstance()->absoluteUrl('/admin/module/DpdPickup', ['current_tab' => 'configuration_tab']));
     }
 }

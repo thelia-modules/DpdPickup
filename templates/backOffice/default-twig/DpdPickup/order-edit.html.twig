@@ -1,0 +1,19 @@
+{% set domain = 'dpdpickup.bo.default-twig' %}
+{% set form = getForm('dpdpickup_selection') %}
+{% set name = form.vars.full_name %}
+
+<div class="card mt-3" data-testid="dpdpickup-order-export">
+    <div class="card-header">{{ 'Export EXAPRINT file of this order'|trans({}, domain) }}</div>
+    <div class="card-body">
+        <form method="post" action="{{ path('dpdpickup_exportgo') }}">
+            {{ form_widget(form._token) }}
+            <input type="hidden" name="{{ name }}[new_status_id]" value="nochange">
+            <input type="hidden" name="{{ name }}[order_ref][0]" value="{{ order_ref|replace({'.': '-'}) }}">
+            <input type="hidden" name="{{ name }}[order_ref_check][0]" value="1">
+            <button type="submit" class="btn btn-sm btn-outline-primary">{{ 'Export'|trans({}, domain) }}</button>
+        </form>
+        {% if tracking_url %}
+            <p class="mb-0 mt-3"><a href="{{ tracking_url }}" target="_blank" rel="noopener">{{ 'Parcel tracking'|trans({}, domain) }}</a></p>
+        {% endif %}
+    </div>
+</div>
